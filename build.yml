@@ -1,0 +1,26 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: |
+          for z in SonaCalculator*.zip; do if [ -f "$z" ]; then unzip -o "$z"; fi; done
+          if [ ! -f lib/wallpaper.dart ] || [ ! -d icons ]; then
+            echo "Upload the latest SonaCalculator.zip to the main page of the repo"
+            ls -R . | head -50
+            exit 1
+          fi
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: subosito/flutter-action@v2
+        with: {channel: stable}
+      - run: flutter create --platforms=android --project-name glass_calc .
+      - run: flutter pub get
+      - run: cp -r icons/. android/app/src/main/res/
+      - run: sed -i 's/android:label="[^"]*"/android:label="Calculator"/' android/app/src/main/AndroidManifest.xml
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with: {name: SonaCalculator-apk, path: build/app/outputs/flutter-apk/app-release.apk}
